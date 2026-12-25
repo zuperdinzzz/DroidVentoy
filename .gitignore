@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Android
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Rust
+target/
+**/target/
+
+# IDE
+.idea/
+*.iml
+
+# Local secrets and signing
+*.jks
+*.keystore
+secrets.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary source backups
+*.backup-*
+*.before-fix-*
