@@ -62,7 +62,17 @@ USB storage inspection is currently read-only.
 
 ## Screenshots
 
-Screenshots will be added as development progresses.
+### Home Screen
+
+<p align="center">
+  <img src="docs/screenshots/home.png"
+       alt="DroidVentoy Home Screen"
+       width="320">
+</p>
+
+<p align="center">
+  <em>DroidVentoy running on Android.</em>
+</p>
 
 ---
 
