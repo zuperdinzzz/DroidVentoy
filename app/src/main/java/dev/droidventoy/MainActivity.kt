@@ -44,7 +44,7 @@ import java.util.Locale
 private const val ACTION_USB_PERM = "dev.droidventoy.USB_PERMISSION"
 private const val GITHUB_API_LATEST = "https://api.github.com/repos/zuperdinzzz/DroidVentoy/releases/latest"
 private const val GITHUB_REPO_URL = "https://github.com/zuperdinzzz/DroidVentoy"
-private const val CREATOR_BIO_URL = "https://zuperdinzzz.vercel.app"
+private const val CREATOR_BIO_URL = "https://zuperdinzzz-blue.vercel.app"
 
 data class AppReleaseInfo(
     val tag: String,

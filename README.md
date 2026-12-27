@@ -6,7 +6,8 @@
 
 <p align="center">
   <strong>Ventoy Multiboot USB Creator &amp; Manager untuk Android (Tanpa Root via USB OTG)</strong><br/>
-  Tampilan simpel ala <b>Ventoy Desktop</b> dengan dukungan <b>Auto-Update GitHub Releases</b>
+  Tampilan simpel ala <b>Ventoy Desktop</b> dengan dukungan <b>Auto-Update GitHub Releases</b><br/>
+  Dibuat oleh <a href="https://zuperdinzzz-blue.vercel.app"><b>zuperdinzzz</b></a>
 </p>
 
 ---
@@ -32,7 +33,7 @@
 - **VentoyPlugson Mobile (Tab `Plugson`):**
   - Pengaturan visual `ventoy.json` tanpa edit manual: **Bypass Windows 11 (TPM/RAM/Akun MS)**, **Mode TreeView**, dan **Timeout Menu**.
 - **About & Auto-Update:**
-  - Informasi proyek, tautan GitHub & Link Bio pembuat (ikon **ⓘ**), serta **cek & pasang pembaruan otomatis** langsung dari **GitHub Releases**.
+  - Informasi proyek, tautan GitHub & Link Bio pembuat ([zuperdinzzz-blue.vercel.app](https://zuperdinzzz-blue.vercel.app)) di ikon **ⓘ**, serta **cek & pasang pembaruan otomatis** langsung dari **GitHub Releases**.
 
 ---
 
@@ -80,3 +81,9 @@
 ## Peringatan Penggunaan
 - **Install** dan **Clear Ventoy** akan memformat flashdisk dan **menghapus seluruh data** di dalamnya. Cadangkan data penting terlebih dahulu.
 - **Update** hanya memperbarui bootloader Ventoy dan mempertahankan semua file ISO Anda.
+
+---
+
+## Developer
+- GitHub: [zuperdinzzz/DroidVentoy](https://github.com/zuperdinzzz/DroidVentoy)
+- Link Bio: [https://zuperdinzzz-blue.vercel.app](https://zuperdinzzz-blue.vercel.app)
