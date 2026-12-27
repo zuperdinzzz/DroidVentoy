@@ -6,87 +6,77 @@
 
 <p align="center">
   <strong>Ventoy Multiboot USB Creator &amp; Manager untuk Android (Tanpa Root via USB OTG)</strong><br/>
-  Dibangun dengan <b>Kotlin + Jetpack Compose (Material 3)</b> dan <b>Rust Native Core (JNI)</b>
+  Tampilan simpel ala <b>Ventoy Desktop</b> dengan dukungan <b>Auto-Update GitHub Releases</b>
 </p>
 
 ---
 
 ## Ringkasan
 
-**DroidVentoy v1.0.0** membawa kemampuan **Ventoy Desktop (`Ventoy2Disk` + `VentoyPlugson`)** ke perangkat Android secara native melalui **USB On-The-Go (OTG)** tanpa akses *root*. Aplikasi berkomunikasi langsung dengan flashdisk memakai protokol **USB Mass Storage Bulk-Only Transport (BOT) / SCSI**, mengatur partisi MBR/GPT, memformat **exFAT** di *userspace* lewat Rust, serta menyalin file ISO berukuran besar (**>4 GB**) secara *streaming* hemat RAM.
+**DroidVentoy** adalah aplikasi Android (tanpa perlu *root*) untuk membuat dan mengelola USB Multiboot **Ventoy** langsung dari HP melalui **USB On-The-Go (OTG)**. Aplikasi berkomunikasi langsung dengan flashdisk memakai protokol **USB Mass Storage (BOT/SCSI)**, mengatur partisi **MBR/GPT**, memformat **exFAT**, menyalin file ISO berukuran besar (**>4 GB**), serta mengatur `ventoy.json` lewat **VentoyPlugson**.
 
 ---
 
-## Fitur Utama (Setara Ventoy Desktop)
+## Fitur Utama
 
-### 1. Install, Update & Clear Ventoy
-- **Install Ventoy:**
-  - Mendukung skema partisi **GPT (UEFI + Legacy BIOS)** maupun **MBR (Legacy)**.
-  - Opsi **4K Alignment**, **Secure Boot Support**, **Label Partisi Kustom**, dan **Preserve Space (`-r` MB)** di akhir disk.
-  - Menggunakan payload resmi Ventoy (`boot.img`, `core.img`, `ventoy.disk.img` / `VTOYEFI` 32 MB) serta memformat Partisi 1 ke **exFAT**.
-  - Dilengkapi **dialog konfirmasi 2 langkah** sebelum memformat USB.
+- **Install Ventoy (Ala Ventoy2Disk Desktop):**
+  - Mendukung skema partisi **GPT (UEFI + Legacy BIOS)** dan **MBR (Legacy)**.
+  - Opsi **Secure Boot Support**, **4K Alignment**, **Label Partisi**, dan **Preserve Space (MB)**.
+  - Dilengkapi **dialog konfirmasi** sebelum memformat flashdisk.
 - **Update Ventoy (Non-Destruktif):**
-  - Memperbarui sektor bootloader (`boot.img`, `core.img`) dan partisi `VTOYEFI` tanpa menghapus file ISO yang sudah ada di Partisi 1.
+  - Memperbarui bootloader dan partisi `VTOYEFI` tanpa menghapus file ISO yang sudah ada di flashdisk.
 - **Clear Ventoy:**
-  - Menghapus struktur multiboot Ventoy dan mengembalikan flashdisk ke satu partisi exFAT standar.
-
-### 2. ISO & File Manager (Tanpa Root)
-- Menampilkan daftar file di partisi `Ventoy` langsung dari USB OTG.
-- Menyalin file `.iso`, `.wim`, `.img`, `.vhd(x)`, atau `.efi` dari penyimpanan HP ke USB dengan **progress bar real-time** dan mendukung ukuran **>4 GB** (seperti ISO Windows 11).
-- Menghapus file langsung dari partisi exFAT USB.
-
-### 3. VentoyPlugson Mobile (`ventoy.json`)
-- Pengaturan visual tanpa menulis JSON manual:
-  - **Bypass Windows 11** (`VTOY_WIN11_BYPASS_CHECK` & `VTOY_WIN11_BYPASS_NRO` untuk TPM/RAM/Akun Microsoft).
-  - **Mode Tampilan** (`List` / `TreeView`).
-  - **Timeout Menu Boot** (detik).
-- Menyimpan konfigurasi `ventoy.json` langsung ke USB.
-
-### 4. Utilitas & Keamanan
-- **Cek SHA-256 ISO:** Verifikasi integritas file ISO sebelum disalin ke USB agar tidak korup saat *booting*.
-- **UI/UX Material 3 Dark Mode:** Navigasi 4 tab ringkas (**Ventoy**, **ISO**, **Plugson**, **Alat**) dengan status koneksi USB OTG *real-time*.
+  - Menghapus partisi Ventoy dan mengembalikan flashdisk menjadi satu partisi exFAT normal.
+- **ISO Manager (Tab `ISO`):**
+  - Menampilkan daftar file di partisi `Ventoy`, menyalin file `.iso` / `.wim` / `.img` / `.vhd(x)` berukuran **>4 GB** langsung dari HP, menghapus file, serta memeriksa **SHA-256** ISO.
+- **VentoyPlugson Mobile (Tab `Plugson`):**
+  - Pengaturan visual `ventoy.json` tanpa edit manual: **Bypass Windows 11 (TPM/RAM/Akun MS)**, **Mode TreeView**, dan **Timeout Menu**.
+- **About & Auto-Update:**
+  - Informasi proyek, tautan GitHub & Link Bio pembuat (ikon **ⓘ**), serta **cek & pasang pembaruan otomatis** langsung dari **GitHub Releases**.
 
 ---
 
-## Arsitektur Teknis
+## Cara Instal
 
-~~~text
-DroidVentoy/
-├── .github/workflows/
-│   └── build-droidventoy.yml      # CI/CD: ambil aset Ventoy, compile Rust .so, build APK
-├── app/src/main/
-│   ├── assets/ventoy/             # Payload resmi Ventoy (boot.img, core.img, ventoy.disk.img)
-│   ├── java/dev/droidventoy/
-│   │   ├── MainActivity.kt        # UI Jetpack Compose (Ventoy, ISO, Plugson, Alat)
-│   │   ├── UsbBlockDevice.kt      # Transport USB OTG SCSI BOT (READ/WRITE/SYNC LBA)
-│   │   └── VentoyNative.kt        # JNI Bridge ke Rust Core
-│   └── res/                       # Adaptive Icon Logo DroidVentoy
-├── rust-core/
-│   ├── Cargo.toml
-│   └── src/
-│       ├── lib.rs                 # Engine MBR/GPT, Install, Update, Clear & JNI
-│       └── exfat.rs               # Formatter exFAT & File Reader/Writer >4 GB
-├── docs/logo.svg                  # Logo vektor DroidVentoy
-└── scripts/fetch_ventoy_assets.sh # Pengunduh payload resmi dari rilis Ventoy
-~~~
+1. Buka halaman **[Releases Terbaru DroidVentoy](https://github.com/zuperdinzzz/DroidVentoy/releases/latest)** dari browser HP Android Anda (Android **8.0+**).
+2. Unduh file APK (`DroidVentoy-debug.apk` atau `DroidVentoy-release.apk`).
+3. Ketuk file APK yang sudah diunduh untuk menginstal (jika muncul peringatan *"Sumber tidak dikenal"*, aktifkan izin instalasi untuk browser/file manager Anda).
+4. **Update Otomatis:** Saat versi baru dirilis di GitHub, aplikasi akan memunculkan banner **Update** di halaman utama (atau cek manual melalui ikon **ⓘ → Cek Pembaruan Sekarang**).
 
 ---
 
-## Cara Build
+## Cara Penggunaan
 
-### Otomatis via GitHub Actions (Disarankan)
-1. *Push* ke branch `main` (atau buat tag `v1.0.0`).
-2. Workflow `.github/workflows/build-droidventoy.yml` otomatis mengunduh payload resmi Ventoy (`1.1.19`), mengkompilasi `rust-core` via `cargo-ndk`, lalu menghasilkan APK Debug & Release di tab **Actions → Artifacts (`DroidVentoy-APKs`)** atau **Releases**.
+### 1. Hubungkan Flashdisk via USB OTG
+1. Pastikan HP Anda mendukung **USB OTG** (pada beberapa HP Xiaomi/OPPO/vivo, aktifkan opsi *Koneksi OTG* di Setelan jika diperlukan).
+2. Colokkan flashdisk ke HP menggunakan kabel/adapter OTG, lalu buka **DroidVentoy**.
+3. Saat muncul pop-up izin akses perangkat USB, pilih **OK / Izinkan**.
 
-### Build Lokal (Linux)
-~~~bash
-./scripts/fetch_ventoy_assets.sh 1.1.19
-cd rust-core && cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build --release && cd ..
-./gradlew assembleDebug
-~~~
+### 2. Install atau Update Ventoy (Tab `Ventoy`)
+1. Pastikan nama dan kapasitas flashdisk sudah terbaca di kartu bagian atas.
+2. Pilih skema partisi **GPT** (disarankan untuk PC/Laptop modern UEFI + BIOS) atau **MBR** (untuk PC/Laptop lama), dan aktifkan **Secure Boot Support** bila diperlukan.
+3. *(Opsional)* Ketuk **Opsi Lanjut** untuk mengatur *4K Alignment*, *Label Partisi*, atau *Preserve Space (MB)*.
+4. Ketuk **Install** lalu konfirmasi untuk memformat dan memasang Ventoy ke flashdisk.
+5. Jika flashdisk sudah terpasang Ventoy dan Anda hanya ingin memperbarui versinya tanpa menghapus ISO, cukup ketuk **Update**.
+6. Jika ingin menghapus Ventoy dan mengembalikan flashdisk ke format normal, ketuk **Clear Ventoy**.
+
+### 3. Mengisi File ISO (Tab `ISO`)
+1. Buka tab **ISO** lalu ketuk **Tambah ISO**.
+2. Pilih file `.iso` (Windows, Linux, Rescue Disk, dll.) dari penyimpanan internal HP — file berukuran **>4 GB** seperti ISO Windows 11 didukung langsung.
+3. Tunggu hingga progress bar selesai 100%. Anda juga bisa mengetuk **Cek SHA-256** untuk memastikan file ISO tidak korup sebelum disalin.
+
+### 4. Mengatur Opsi Boot Tambahan (Tab `Plugson`)
+1. Buka tab **Plugson**.
+2. Aktifkan **Bypass Windows 11** jika ingin melewati pengecekan TPM/RAM/Akun Microsoft saat instalasi Windows 11, atur **Mode TreeView**, serta **Timeout Menu**.
+3. Ketuk **Simpan ke USB** untuk menulis konfigurasi ke `ventoy.json`.
+
+### 5. Booting di PC / Laptop
+1. Cabut flashdisk dengan aman dari HP lalu colokkan ke PC atau Laptop.
+2. Nyalakan PC/Laptop dan masuk ke **Boot Menu** (`F12`, `F8`, `Esc`, atau `Del` tergantung merek perangkat).
+3. Pilih flashdisk **Ventoy** → pilih file ISO yang ingin dijalankan.
 
 ---
 
 ## Peringatan Penggunaan
-- Fitur **Install Ventoy** dan **Clear Ventoy** akan memformat USB Flashdisk dan menghapus seluruh data di dalamnya.
-- Fitur **Update (Aman)** hanya memperbarui bootloader dan partisi `VTOYEFI` tanpa menyentuh file ISO Anda.
+- **Install** dan **Clear Ventoy** akan memformat flashdisk dan **menghapus seluruh data** di dalamnya. Cadangkan data penting terlebih dahulu.
+- **Update** hanya memperbarui bootloader Ventoy dan mempertahankan semua file ISO Anda.
