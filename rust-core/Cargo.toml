@@ -1,6 +1,6 @@
 [package]
 name = "droidventoy_core"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 
 [lib]
@@ -8,4 +8,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 jni = "0.21"
-sha2 = "0.10"
+crc32fast = "1.5"
+uuid = { version = "1.11", features = ["v4"] }
