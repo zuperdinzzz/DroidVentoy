@@ -62,22 +62,32 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug assembleRelease
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/*.apk dist/DroidVentoy-debug.apk
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > keystore.jks
+            ./gradlew assembleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/keystore.jks" \
+              -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
+              -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
+              -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+            rm -f keystore.jks
+            cp app/build/outputs/apk/release/*.apk dist/DroidVentoy-release.apk
+          else
+            cp app/build/outputs/apk/release/*.apk dist/DroidVentoy-release-unsigned.apk
+          fi
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: DroidVentoy-APKs
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+          path: dist/*.apk
 
       - name: Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/release/*.apk
+          files: dist/*.apk
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
