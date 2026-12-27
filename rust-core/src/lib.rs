@@ -11,12 +11,12 @@ const BASIC_DATA_GUID: [u8; 16] = [
     0x87, 0xC0, 0x68, 0xB6, 0xB7, 0x26, 0x99, 0xC7,
 ];
 
-pub struct JniBlockBridge<'a> {
-    pub env: &'a mut JNIEnv<'a>,
-    pub device: &'a JObject<'a>,
+pub struct JniBlockBridge<'borrow, 'local> {
+    pub env: &'borrow mut JNIEnv<'local>,
+    pub device: &'borrow JObject<'local>,
 }
 
-impl<'a> JniBlockBridge<'a> {
+impl<'borrow, 'local> JniBlockBridge<'borrow, 'local> {
     pub fn read_sectors(&mut self, lba: u64, count: i32) -> Result<Vec<u8>, String> {
         let res = self.env.call_method(
             self.device, "readSectors", "(JI)[B",
@@ -30,7 +30,7 @@ impl<'a> JniBlockBridge<'a> {
         let jarr = self.env.byte_array_from_slice(data).map_err(|e| e.to_string())?;
         self.env.call_method(
             self.device, "writeSectors", "(J[B)V",
-            &[JValue::Long(lba as jlong), JValue::Object(&jarr)],
+            &[JValue::Long(lba as jlong), JValue::Object(&*jarr)],
         ).map_err(|e| e.to_string())?;
         Ok(())
     }
@@ -41,10 +41,10 @@ impl<'a> JniBlockBridge<'a> {
         Ok(())
     }
 
-    pub fn read_stream(&mut self, source: &JObject, buf: &mut [u8]) -> Result<i32, String> {
+    pub fn read_stream(&mut self, source: &JObject<'_>, buf: &mut [u8]) -> Result<i32, String> {
         let jbuf = self.env.new_byte_array(buf.len() as i32).map_err(|e| e.to_string())?;
         let res = self.env.call_method(
-            source, "readChunk", "([B)I", &[JValue::Object(&jbuf)],
+            source, "readChunk", "([B)I", &[JValue::Object(&*jbuf)],
         ).map_err(|e| e.to_string())?;
         let n = res.i().map_err(|e| e.to_string())?;
         if n > 0 {
@@ -56,49 +56,51 @@ impl<'a> JniBlockBridge<'a> {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeInspectDevice(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeInspectDevice<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
 ) -> jstring {
-    let mut io = JniBlockBridge { env: &mut env, device: &block_device };
-    let info = match (io.read_sectors(0, 1), io.read_sectors(1, 1)) {
-        (Ok(s0), Ok(s1)) => {
-            let is_gpt = &s1[0..8] == b"EFI PART";
-            let scheme = if is_gpt { "GPT" } else if s0[510] == 0x55 && s0[511] == 0xAA { "MBR" } else { "RAW" };
-            let part2_lba = if is_gpt {
-                io.read_sectors(2, 1).ok().map(|e| u64::from_le_bytes(e[160..168].try_into().unwrap_or([0;8]))).unwrap_or(0)
-            } else {
-                u32::from_le_bytes(s0[470..474].try_into().unwrap_or([0;4])) as u64
-            };
-            let ventoy_ver = if part2_lba > 2048 {
-                io.read_sectors(part2_lba, 1).ok()
-                    .filter(|v| v.windows(7).any(|w| w == b"VTOYEFI"))
-                    .map(|_| "Terpasang")
-                    .unwrap_or("Tidak")
-            } else {
-                "Tidak"
-            };
-            format!("{}|{}|{}", scheme, ventoy_ver, part2_lba)
+    let info = {
+        let mut io = JniBlockBridge { env: &mut env, device: &block_device };
+        match (io.read_sectors(0, 1), io.read_sectors(1, 1)) {
+            (Ok(s0), Ok(s1)) => {
+                let is_gpt = &s1[0..8] == b"EFI PART";
+                let scheme = if is_gpt { "GPT" } else if s0[510] == 0x55 && s0[511] == 0xAA { "MBR" } else { "RAW" };
+                let part2_lba = if is_gpt {
+                    io.read_sectors(2, 1).ok().map(|e| u64::from_le_bytes(e[160..168].try_into().unwrap_or([0;8]))).unwrap_or(0)
+                } else {
+                    u32::from_le_bytes(s0[470..474].try_into().unwrap_or([0;4])) as u64
+                };
+                let ventoy_ver = if part2_lba > 2048 {
+                    io.read_sectors(part2_lba, 1).ok()
+                        .filter(|v| v.windows(7).any(|w| w == b"VTOYEFI"))
+                        .map(|_| "Terpasang")
+                        .unwrap_or("Tidak")
+                } else {
+                    "Tidak"
+                };
+                format!("{}|{}|{}", scheme, ventoy_ver, part2_lba)
+            }
+            _ => "UNKNOWN|Tidak|0".to_string(),
         }
-        _ => "UNKNOWN|Tidak|0".to_string(),
     };
     env.new_string(info).unwrap().into_raw()
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeInstallVentoy(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeInstallVentoy<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
     total_sectors: jlong,
     use_gpt: jboolean,
     align_4k: jboolean,
     reserved_mb: jlong,
-    label: JString,
-    boot_img: JByteArray,
-    core_img: JByteArray,
-    efi_img: JByteArray,
+    label: JString<'local>,
+    boot_img: JByteArray<'local>,
+    core_img: JByteArray<'local>,
+    efi_img: JByteArray<'local>,
 ) -> jint {
     let total = total_sectors as u64;
     let gpt = use_gpt != 0;
@@ -137,15 +139,15 @@ pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeInstallVentoy(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeUpdateVentoy(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeUpdateVentoy<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
     use_gpt: jboolean,
     part2_start_lba: jlong,
-    boot_img: JByteArray,
-    core_img: JByteArray,
-    efi_img: JByteArray,
+    boot_img: JByteArray<'local>,
+    core_img: JByteArray<'local>,
+    efi_img: JByteArray<'local>,
 ) -> jint {
     let gpt = use_gpt != 0;
     let boot = match env.convert_byte_array(&boot_img) { Ok(v) => v, Err(_) => return -1 };
@@ -166,12 +168,12 @@ pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeUpdateVentoy(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeClearVentoy(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeClearVentoy<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
     total_sectors: jlong,
-    label: JString,
+    label: JString<'local>,
 ) -> jint {
     let total = total_sectors as u64;
     let label_str: String = env.get_string(&label).map(|s| s.into()).unwrap_or_else(|_| "USB_DRIVE".into());
@@ -189,27 +191,29 @@ pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeClearVentoy(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeListVentoyFiles(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeListVentoyFiles<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
 ) -> jstring {
-    let mut io = JniBlockBridge { env: &mut env, device: &block_device };
-    let text = match exfat::list_root_files(&mut io, PART1_START_LBA) {
-        Ok(list) => list.into_iter().map(|(n, s)| format!("{n}\t{s}")).collect::<Vec<_>>().join("\n"),
-        Err(e) => format!("ERR:{e}"),
+    let text = {
+        let mut io = JniBlockBridge { env: &mut env, device: &block_device };
+        match exfat::list_root_files(&mut io, PART1_START_LBA) {
+            Ok(list) => list.into_iter().map(|(n, s)| format!("{n}\t{s}")).collect::<Vec<_>>().join("\n"),
+            Err(e) => format!("ERR:{e}"),
+        }
     };
     env.new_string(text).unwrap().into_raw()
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeWriteVentoyFile(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
-    filename: JString,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeWriteVentoyFile<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
+    filename: JString<'local>,
     file_size: jlong,
-    stream_source: JObject,
+    stream_source: JObject<'local>,
 ) -> jint {
     let name: String = match env.get_string(&filename) { Ok(s) => s.into(), Err(_) => return -1 };
     let mut io = JniBlockBridge { env: &mut env, device: &block_device };
@@ -221,11 +225,11 @@ pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeWriteVentoyFile(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeDeleteVentoyFile(
-    mut env: JNIEnv,
-    _cls: JClass,
-    block_device: JObject,
-    filename: JString,
+pub extern "system" fn Java_dev_droidventoy_VentoyNative_nativeDeleteVentoyFile<'local>(
+    mut env: JNIEnv<'local>,
+    _cls: JClass<'local>,
+    block_device: JObject<'local>,
+    filename: JString<'local>,
 ) -> jint {
     let name: String = match env.get_string(&filename) { Ok(s) => s.into(), Err(_) => return -1 };
     let mut io = JniBlockBridge { env: &mut env, device: &block_device };
@@ -250,7 +254,7 @@ fn write_mbr_entry(slot: &mut [u8], status: u8, ptype: u8, lba_start: u32, lba_l
     slot[12..16].copy_from_slice(&lba_len.to_le_bytes());
 }
 
-fn write_mbr_layout(io: &mut JniBlockBridge, p1_end: u64, p2_start: u64, boot: &[u8]) -> Result<(), String> {
+fn write_mbr_layout(io: &mut JniBlockBridge<'_, '_>, p1_end: u64, p2_start: u64, boot: &[u8]) -> Result<(), String> {
     let mut mbr = vec![0u8; 512];
     mbr[..440].copy_from_slice(&boot[..440]);
     mbr[0x5C..0x64].copy_from_slice(&1u64.to_le_bytes());
@@ -262,7 +266,7 @@ fn write_mbr_layout(io: &mut JniBlockBridge, p1_end: u64, p2_start: u64, boot: &
 }
 
 fn write_gpt_layout(
-    io: &mut JniBlockBridge, total: u64, p1_end: u64, p2_start: u64, p2_end: u64, boot: &[u8],
+    io: &mut JniBlockBridge<'_, '_>, total: u64, p1_end: u64, p2_start: u64, p2_end: u64, boot: &[u8],
 ) -> Result<(), String> {
     let mut pmbr = vec![0u8; 512];
     pmbr[..440].copy_from_slice(&boot[..440]);
