@@ -29,3 +29,5 @@ Thumbs.db
 # Temporary source backups
 *.backup-*
 *.before-fix-*
+dist/
+app/src/main/assets/ventoy/

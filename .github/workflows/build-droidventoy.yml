@@ -13,6 +13,9 @@ on:
         required: false
         default: '1.1.19'
 
+permissions:
+  contents: write
+
 env:
   VENTOY_VERSION: ${{ github.event.inputs.ventoy_version || '1.1.19' }}
 
