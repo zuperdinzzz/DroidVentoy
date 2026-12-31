@@ -86,6 +86,12 @@ Official website: [droidventoy.vercel.app](https://droidventoy.vercel.app/)
 
 ---
 
+## License
+
+DroidVentoy is free and open-source software licensed under the [GNU General Public License v3.0](LICENSE).
+
+---
+
 ## Developer
 - GitHub: [zuperdinzzz/DroidVentoy](https://github.com/zuperdinzzz/DroidVentoy)
 - Website: [https://droidventoy.vercel.app](https://droidventoy.vercel.app)
